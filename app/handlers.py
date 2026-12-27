@@ -5,7 +5,7 @@ from aiogram.types import Message, CallbackQuery
 from sqlalchemy import select, func
 
 from app.config import load_settings
-from app.db import Session, Country, NokosStock
+from app.db import Session, Country, NokosStock, Order
 from app.keyboards import countries_keyboard, stock_keyboard, home_keyboard
 
 router = Router()
@@ -60,6 +60,13 @@ async def buy_stock(callback: CallbackQuery):
                 return
             # Initial scaffold: stock is reserved for admin confirmation, not marked paid.
             stock.status = "reserved"
+            session.add(Order(
+                user_id=callback.from_user.id,
+                kind="nokos",
+                item_ref=str(stock.id),
+                amount=stock.price,
+                status="awaiting_admin_payment"
+            ))
             phone_number = stock.phone_number
             price = stock.price
     await callback.message.edit_text(
